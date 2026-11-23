@@ -156,7 +156,7 @@ export function WalkthroughBar({
         </p>
         <p className="text-github-text-primary break-words">{step.description}</p>
         {(callPath || variables || stateChanges) && (
-          <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-xs">
+          <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 text-xs">
             {callPath && (
               <>
                 <dt className={LABEL_CLASS}>호출 경로</dt>
