@@ -25,6 +25,13 @@ export function parseBackgroundHandshakeMessage(message: unknown): BackgroundSer
   return null;
 }
 
+function describeBackgroundServer(info: BackgroundServerInfo): string {
+  return JSON.stringify({
+    ...info,
+    next: `keep \`difit comment wait --port ${info.port}\` running in the background to receive the reviewer's comments`,
+  });
+}
+
 export function emitBackgroundHandshake(info: BackgroundServerInfo): void {
   process.send?.(info);
   process.disconnect?.();
@@ -103,7 +110,7 @@ export async function startBackgroundProcess(
       }
 
       finish(() => {
-        console.log(JSON.stringify(handshake));
+        console.log(describeBackgroundServer(handshake));
         releaseBackgroundChild(child);
         resolve();
       });
