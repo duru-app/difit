@@ -331,6 +331,13 @@ export function useKeyboardNavigation({
     enableOnFormTags: false,
     preventDefault: true,
   };
+  // A key matched by its character matches under any modifier, so Cmd+[ (browser Back) would be
+  // taken as [. Ctrl+Alt is AltGr, which some layouts need to type these characters.
+  const characterKeyOptions = {
+    ...hotkeyOptions,
+    useKey: true,
+    ignoreEventWhen: (event: KeyboardEvent) => event.metaKey || (event.ctrlKey && !event.altKey),
+  };
 
   // Line navigation
   useHotkeys('j, down', () => navigateToLine('next'), hotkeyOptions, [navigateToLine]);
@@ -345,12 +352,8 @@ export function useKeyboardNavigation({
   useHotkeys('shift+p', () => navigateToComment('prev'), hotkeyOptions, [navigateToComment]);
 
   // File navigation
-  useHotkeys(']', () => navigateToFile('next'), { ...hotkeyOptions, useKey: true }, [
-    navigateToFile,
-  ]);
-  useHotkeys('[', () => navigateToFile('prev'), { ...hotkeyOptions, useKey: true }, [
-    navigateToFile,
-  ]);
+  useHotkeys(']', () => navigateToFile('next'), characterKeyOptions, [navigateToFile]);
+  useHotkeys('[', () => navigateToFile('prev'), characterKeyOptions, [navigateToFile]);
 
   // Jump to first/last file
   useHotkeys(
@@ -368,7 +371,7 @@ export function useKeyboardNavigation({
         scrollToElement(getElementId(position, viewMode));
       }
     },
-    { ...hotkeyOptions, useKey: true },
+    characterKeyOptions,
     [files, viewMode, scrollToElement],
   );
 
@@ -391,22 +394,21 @@ export function useKeyboardNavigation({
         }
       }
     },
-    { ...hotkeyOptions, useKey: true },
+    characterKeyOptions,
     [files, viewMode, scrollToElement],
   );
 
   useHotkeys(
     '<',
     () => onPreviousCommit?.(),
-    { ...hotkeyOptions, useKey: true, enabled: onPreviousCommit !== undefined },
+    { ...characterKeyOptions, enabled: onPreviousCommit !== undefined },
     [onPreviousCommit],
   );
   useHotkeys(
     '>',
     () => onNextCommit?.(),
     {
-      ...hotkeyOptions,
-      useKey: true,
+      ...characterKeyOptions,
       // Without this, '>' is taken as a sequence separator and never fires.
       sequenceSplitKey: '|',
       enabled: onNextCommit !== undefined,
@@ -544,9 +546,7 @@ export function useKeyboardNavigation({
   );
 
   // Help toggle
-  useHotkeys('?', () => setIsHelpOpen(!isHelpOpen), { ...hotkeyOptions, useKey: true }, [
-    isHelpOpen,
-  ]);
+  useHotkeys('?', () => setIsHelpOpen(!isHelpOpen), characterKeyOptions, [isHelpOpen]);
 
   // Move to center of viewport - only if no modifier keys are pressed
   useHotkeys(
