@@ -10,6 +10,7 @@ import { startServer } from './server.js';
 import type { DiffCommentThread, DiffResponse } from '../types/diff.js';
 import { bindingForView, createDiffSelection } from '../utils/diffSelection.js';
 import { countOpenThreadsByCommit } from '../utils/openCommentCounts.js';
+import { removeGitEnv, restoreProcessEnv } from './test-env.js';
 
 let home: string;
 const savedEnv = { ...process.env };
@@ -18,9 +19,7 @@ const cleanups: Array<() => Promise<void> | void> = [];
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), 'difit-fixup-flow-home-'));
   // A test run started from a commit hook would otherwise point every git call at that commit.
-  process.env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
-  );
+  removeGitEnv();
   Object.assign(process.env, {
     HOME: home,
     XDG_CONFIG_HOME: home,
@@ -33,7 +32,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env = savedEnv;
+  restoreProcessEnv(savedEnv);
   rmSync(home, { recursive: true, force: true });
 });
 
