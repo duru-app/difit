@@ -323,6 +323,73 @@ describe('useKeyboardNavigation', () => {
       expect(result.current.cursor?.fileIndex).toBe(0);
     });
 
+    it.each([
+      ['Cmd+[', '[', { metaKey: true }],
+      ['Cmd+]', ']', { metaKey: true }],
+      ['Cmd+Shift+[', '{', { metaKey: true, shiftKey: true }],
+      ['Cmd+Shift+]', '}', { metaKey: true, shiftKey: true }],
+      ['Ctrl+[', '[', { ctrlKey: true }],
+    ])('leaves %s to the browser', (_name, key, modifiers) => {
+      const { result } = renderHook(
+        () =>
+          useKeyboardNavigation({
+            files: mockFiles,
+            comments: [],
+            viewMode: 'unified',
+            onToggleReviewed: vi.fn(),
+            reviewedFiles: new Set<string>(),
+          }),
+        { wrapper },
+      );
+      const start = { fileIndex: 1, chunkIndex: 0, lineIndex: 0, side: 'right' as const };
+      act(() => {
+        result.current.setCursorPosition(start);
+      });
+
+      const event = new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...modifiers,
+      });
+      act(() => {
+        document.dispatchEvent(event);
+      });
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(result.current.cursor).toEqual(start);
+    });
+
+    it('still moves with [ typed through AltGr', () => {
+      const { result } = renderHook(
+        () =>
+          useKeyboardNavigation({
+            files: mockFiles,
+            comments: [],
+            viewMode: 'unified',
+            onToggleReviewed: vi.fn(),
+            reviewedFiles: new Set<string>(),
+          }),
+        { wrapper },
+      );
+      act(() => {
+        result.current.setCursorPosition({
+          fileIndex: 1,
+          chunkIndex: 0,
+          lineIndex: 0,
+          side: 'right',
+        });
+      });
+
+      act(() => {
+        document.dispatchEvent(
+          new KeyboardEvent('keydown', { key: '[', bubbles: true, ctrlKey: true, altKey: true }),
+        );
+      });
+
+      expect(result.current.cursor?.fileIndex).toBe(0);
+    });
+
     it('should jump to first file with Shift+[ key', async () => {
       const user = userEvent.setup();
       const { result } = renderHook(
