@@ -82,15 +82,29 @@ describe('background process lifecycle', () => {
         env: expect.objectContaining({ [BACKGROUND_CHILD_ENV]: '1' }),
       }),
     );
-    expect(consoleLog).toHaveBeenCalledWith(
-      JSON.stringify({ port: 4967, url: 'http://localhost:4967', pid: 42 }),
-    );
+    expect(consoleLog).toHaveBeenCalledOnce();
+    expect(JSON.parse(consoleLog.mock.calls[0]?.[0] as string)).toMatchObject({
+      port: 4967,
+      url: 'http://localhost:4967',
+      pid: 42,
+    });
     expect(child.disconnect).toHaveBeenCalledOnce();
     expect(stderrDestroy).toHaveBeenCalledOnce();
     expect(child.unref).toHaveBeenCalledOnce();
     expect(child.listenerCount('message')).toBe(0);
     expect(child.listenerCount('error')).toBe(0);
     expect(child.listenerCount('close')).toBe(0);
+  });
+
+  it('tells the agent which wait command receives the review comments', async () => {
+    const consoleLog = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    const result = startBackgroundProcess(spawnProcess);
+    child.emit('message', { port: 4967, url: 'http://localhost:4967', pid: 42 });
+    await result;
+
+    const printed = JSON.parse(consoleLog.mock.calls[0]?.[0] as string) as { next: string };
+    expect(printed.next).toContain('difit comment wait --port 4967');
   });
 
   it('hands its own stdin to the child when the diff is piped in', async () => {
