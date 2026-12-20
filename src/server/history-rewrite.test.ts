@@ -18,6 +18,7 @@ import {
   removeAbandonedRewrites,
   rewriteHistory,
 } from './history-rewrite';
+import { removeGitEnv, restoreProcessEnv } from './test-env';
 
 let home: string;
 const savedEnv = { ...process.env };
@@ -26,9 +27,7 @@ const repos: string[] = [];
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), 'difit-history-rewrite-home-'));
   // A test run started from a commit hook would otherwise point every git call at that commit.
-  process.env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
-  );
+  removeGitEnv();
   // Lets a test run a script at the moment the rewrite moves the branch, as another git client would.
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   const bin = join(home, 'bin');
@@ -56,7 +55,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env = savedEnv;
+  restoreProcessEnv(savedEnv);
   rmSync(home, { recursive: true, force: true });
 });
 

@@ -14,6 +14,7 @@ process.env.VITEST_SERVER_TEST = 'true';
 import { startServer } from './server.js';
 import type { CommentImport, DiffResponse } from '../types/diff.js';
 import { DiffMode } from '../types/watch.js';
+import { restoreProcessEnv } from './test-env.js';
 
 // Add fetch polyfill for Node.js test environment
 const { fetch } = await import('undici');
@@ -3990,7 +3991,7 @@ describe('Server Integration Tests', () => {
     const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 
     afterEach(async () => {
-      process.env = { ...savedEnv };
+      restoreProcessEnv(savedEnv);
       if (socketServer) await new Promise((resolve) => socketServer!.close(resolve));
       socketServer = undefined;
       if (socketDir) await fs.rm(socketDir, { recursive: true, force: true });

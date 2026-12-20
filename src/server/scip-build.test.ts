@@ -29,6 +29,7 @@ import {
   selectEvictions,
   toolSpawnSpec,
 } from './scip-build';
+import { removeGitEnv, restoreProcessEnv } from './test-env';
 
 const reads = vi.hoisted(() => ({
   before: undefined as ((path: string) => Promise<void>) | undefined,
@@ -56,9 +57,7 @@ const builders: ScipIndexBuilder[] = [];
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), 'difit-scip-build-home-'));
   // A test run started from a commit hook would otherwise point every git call at that commit.
-  process.env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
-  );
+  removeGitEnv();
   Object.assign(process.env, {
     HOME: home,
     XDG_CONFIG_HOME: home,
@@ -71,7 +70,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env = savedEnv;
+  restoreProcessEnv(savedEnv);
   rmSync(home, { recursive: true, force: true });
 });
 

@@ -5,6 +5,7 @@ import { dirname, join } from 'path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { definitionMatcher, searchSymbol } from './symbol-search';
+import { removeGitEnv, restoreProcessEnv } from './test-env';
 
 describe('definitionMatcher', () => {
   it.each([
@@ -110,9 +111,7 @@ describe('searchSymbol', () => {
 
   beforeAll(() => {
     home = mkdtempSync(join(tmpdir(), 'difit-symbol-home-'));
-    process.env = Object.fromEntries(
-      Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
-    );
+    removeGitEnv();
     Object.assign(process.env, {
       HOME: home,
       XDG_CONFIG_HOME: home,
@@ -137,7 +136,7 @@ describe('searchSymbol', () => {
   });
 
   afterAll(() => {
-    process.env = savedEnv;
+    restoreProcessEnv(savedEnv);
     rmSync(repo, { recursive: true, force: true });
     rmSync(home, { recursive: true, force: true });
   });

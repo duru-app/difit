@@ -24,6 +24,7 @@ import type {
   SymbolSearchResponse,
 } from '../types/diff.js';
 import { createDiffSelection } from '../utils/diffSelection.js';
+import { removeGitEnv, restoreProcessEnv } from './test-env.js';
 
 // The repository under review holds the Java sources the fixture index.scip was made from, so a
 // fake scip-java that copies the fixture indexes it faithfully.
@@ -59,9 +60,7 @@ function sourceLine(path: string, line: number): string {
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), 'difit-symbol-index-home-'));
   // A test run started from a commit hook would otherwise point every git call at that commit.
-  process.env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
-  );
+  removeGitEnv();
   Object.assign(process.env, {
     HOME: home,
     XDG_CONFIG_HOME: home,
@@ -92,7 +91,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env = savedEnv;
+  restoreProcessEnv(savedEnv);
   rmSync(home, { recursive: true, force: true });
   rmSync(repo, { recursive: true, force: true });
 });
