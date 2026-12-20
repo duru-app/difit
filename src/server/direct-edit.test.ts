@@ -13,6 +13,7 @@ import { delimiter, dirname, join } from 'path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { commitDirectEdit, type DirectEdit } from './direct-edit';
+import { removeGitEnv, restoreProcessEnv } from './test-env';
 
 const hasSshKeygen = spawnSync('ssh-keygen', ['-?']).error === undefined;
 
@@ -23,9 +24,7 @@ const repos: string[] = [];
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), 'difit-direct-edit-home-'));
   // A test run started from a commit hook would otherwise point every git call at that commit.
-  process.env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
-  );
+  removeGitEnv();
   // Lets a test run a script at the moment the edit moves HEAD, as another git client would.
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   const bin = join(home, 'bin');
@@ -53,7 +52,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env = savedEnv;
+  restoreProcessEnv(savedEnv);
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -511,15 +510,13 @@ describe('commitDirectEdit', () => {
     git(repo, 'config', 'user.useConfigOnly', 'true');
     const head = git(repo, 'rev-parse', 'HEAD');
     const before = read(repo, 'f.ts');
-    const withIdentity = process.env;
-    process.env = Object.fromEntries(
-      Object.entries(withIdentity).filter(
-        ([key]) => !/^(GIT_(AUTHOR|COMMITTER)_|EMAIL$)/.test(key),
-      ),
+    const identity = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => /^(GIT_(AUTHOR|COMMITTER)_|EMAIL$)/.test(key)),
     );
+    for (const key of Object.keys(identity)) delete process.env[key];
 
     const result = await commitDirectEdit(repo, { base, target }, deleteComment).finally(() => {
-      process.env = withIdentity;
+      Object.assign(process.env, identity);
     });
 
     expect(result).toMatchObject({ ok: false, reason: 'commit-failed' });

@@ -5,6 +5,7 @@ import { join } from 'path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { GitDiffParser } from './git-diff';
+import { removeGitEnv, restoreProcessEnv } from './test-env';
 
 let home: string;
 const savedEnv = { ...process.env };
@@ -12,9 +13,7 @@ const dirs: string[] = [];
 
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), 'difit-default-branch-home-'));
-  process.env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
-  );
+  removeGitEnv();
   Object.assign(process.env, {
     HOME: home,
     XDG_CONFIG_HOME: home,
@@ -27,7 +26,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env = savedEnv;
+  restoreProcessEnv(savedEnv);
   rmSync(home, { recursive: true, force: true });
 });
 

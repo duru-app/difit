@@ -16,6 +16,7 @@ import {
   validateCommitish,
   validateDiffArguments,
 } from './utils';
+import { removeGitEnv, restoreProcessEnv } from '../server/test-env';
 
 describe('CLI Utils', () => {
   describe('stdin detection', () => {
@@ -504,9 +505,7 @@ describe('CLI Utils', () => {
 
     beforeAll(() => {
       // A test run started from a commit hook would otherwise point every git call at that commit.
-      process.env = Object.fromEntries(
-        Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
-      );
+      removeGitEnv();
       Object.assign(process.env, {
         GIT_CONFIG_NOSYSTEM: '1',
         GIT_CONFIG_GLOBAL: '/dev/null',
@@ -523,7 +522,7 @@ describe('CLI Utils', () => {
     });
 
     afterAll(() => {
-      process.env = savedEnv;
+      restoreProcessEnv(savedEnv);
       rmSync(repo, { recursive: true, force: true });
     });
 

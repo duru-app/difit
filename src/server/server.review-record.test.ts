@@ -10,6 +10,7 @@ import { getReviewRecordPath, readReviewRecord } from './review-record.js';
 import { startServer } from './server.js';
 import type { DiffCommentThread, DiffSelection, ReviewDecision } from '../types/diff.js';
 import { createDiffSelection } from '../utils/diffSelection.js';
+import { removeGitEnv, restoreProcessEnv } from './test-env.js';
 
 let home: string;
 const savedEnv = { ...process.env };
@@ -19,9 +20,7 @@ let nextPort = 9400;
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), 'difit-review-record-home-'));
   // A test run started from a commit hook would otherwise point every git call at that commit.
-  process.env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
-  );
+  removeGitEnv();
   Object.assign(process.env, {
     HOME: home,
     XDG_CONFIG_HOME: home,
@@ -34,7 +33,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env = savedEnv;
+  restoreProcessEnv(savedEnv);
   rmSync(home, { recursive: true, force: true, maxRetries: 10 });
 });
 
